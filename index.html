@@ -98,6 +98,7 @@
           <div class="px-2.5 py-1.5 card">Đã làm: <strong id="p1-done">0</strong></div>
           <div class="px-2.5 py-1.5 card">Đúng: <strong id="p1-acc" class="text-emeraldDeep">0%</strong></div>
           <button id="p1-shuffle-btn" class="px-2.5 py-1.5 rounded-lg border border-stone bg-white hover:border-emeraldDeep font-medium flex items-center gap-1"><i data-lucide="shuffle" class="w-3.5 h-3.5"></i>Trộn câu &amp; đáp án</button>
+          <button id="p1-reset-cat-btn" class="px-2.5 py-1.5 rounded-lg border border-crimson/35 bg-crimsonSoft/50 hover:bg-crimson hover:text-white text-crimson font-semibold flex items-center gap-1"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>Làm lại mục này</button>
         </div>
       </div>
 
@@ -126,7 +127,10 @@
           <button data-p2="arrangement" class="p2-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-stone text-muted">Sắp xếp (20 câu)</button>
           <button data-p2="adv_wordform" class="p2-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-stone text-muted">WF nâng cao (25 câu)</button>
         </div>
-        <button id="p2-rand-btn" class="px-3 py-1.5 rounded-lg border border-stone bg-white hover:border-emeraldDeep text-xs font-medium flex items-center gap-1"><i data-lucide="shuffle" class="w-3.5 h-3.5"></i>Đề ngẫu nhiên</button>
+        <div class="flex items-center gap-1.5">
+          <button id="p2-rand-btn" class="px-3 py-1.5 rounded-lg border border-stone bg-white hover:border-emeraldDeep text-xs font-medium flex items-center gap-1"><i data-lucide="shuffle" class="w-3.5 h-3.5"></i>Đề ngẫu nhiên</button>
+          <button id="p2-reset-btn" class="px-3 py-1.5 rounded-lg border border-crimson/35 bg-crimsonSoft/50 hover:bg-crimson hover:text-white text-crimson text-xs font-semibold flex items-center gap-1"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>Làm lại bài này</button>
+        </div>
       </div>
       <div id="p2-container" class="space-y-4"></div>
     </section>
@@ -215,7 +219,10 @@
           <button data-p5-sec="vocab" class="p5-sec-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emeraldDeep text-white">5A. Từ vựng (125 thẻ · +50 từ 9+)</button>
           <button data-p5-sec="wf" class="p5-sec-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white border border-stone text-muted">5B. Word Form OpenQuiz (174 thẻ)</button>
         </div>
-        <div class="px-3 py-1.5 card text-xs">Đã thuộc: <strong id="fc-known-count" class="text-emeraldDeep">0</strong> / <span id="fc-total-count">0</span></div>
+        <div class="flex items-center gap-1.5">
+          <div class="px-3 py-1.5 card text-xs">Đã thuộc: <strong id="fc-known-count" class="text-emeraldDeep">0</strong> / <span id="fc-total-count">0</span></div>
+          <button id="fc-reset-deck-btn" class="px-3 py-1.5 rounded-lg border border-crimson/35 bg-crimsonSoft/50 hover:bg-crimson hover:text-white text-crimson text-xs font-semibold flex items-center gap-1"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>Làm lại bộ này</button>
+        </div>
       </div>
 
       <!-- Filters + Mode -->
@@ -650,6 +657,16 @@ function renderPart1() {
         ${bodyHtml}
       </div>
     </div>
+    ${(() => {
+      const answeredCount = list.filter(it => state.p1Answers[it.id]).length;
+      if (answeredCount < list.length) return '';
+      const rightCount = list.filter(it => state.p1Answers[it.id] && state.p1Answers[it.id].correct).length;
+      const pct = Math.round((rightCount / list.length) * 100);
+      return `<div class="mt-3 p-3.5 rounded-xl bg-emeraldSoft/80 border border-emeraldDeep/25 flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs sm:text-sm text-ink"><b class="text-emeraldDeep">Hoàn thành mục này!</b> Đúng <b>${rightCount}/${list.length}</b> câu (${pct}%).</div>
+        <button type="button" id="p1-finish-reset-btn" class="px-3.5 py-1.5 rounded-lg bg-emeraldDeep text-white text-xs font-semibold flex items-center gap-1 hover:opacity-95"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>Làm lại &amp; reset mục này</button>
+      </div>`;
+    })()}
     <div class="mt-4 pt-3 border-t border-stone flex items-center justify-between gap-2">
       <button id="p1-prev" ${state.p1Idx === 0 ? 'disabled' : ''} class="px-3.5 py-1.5 rounded-lg border border-stone text-xs sm:text-sm font-medium text-ink disabled:opacity-40 hover:bg-ivory flex items-center gap-1">
         <i data-lucide="chevron-left" class="w-4 h-4"></i>Trước
@@ -687,9 +704,31 @@ function renderPart1() {
   if (retryBtn) retryBtn.addEventListener('click', () => { delete state.p1Answers[q.id]; saveState(); renderPart1(); });
   document.getElementById('p1-prev').addEventListener('click', () => { if (state.p1Idx > 0) { state.p1Idx--; renderPart1(); } });
   document.getElementById('p1-next').addEventListener('click', () => { state.p1Idx = (state.p1Idx + 1) % list.length; renderPart1(); });
+  const finReset = document.getElementById('p1-finish-reset-btn');
+  if (finReset) finReset.addEventListener('click', resetP1CurrentCat);
   stage.querySelectorAll('[data-save-note]').forEach(b => b.addEventListener('click', () => { toggleSaveNote(q); renderPart1(); }));
   lucide.createIcons();
 }
+
+function resetP1CurrentCat() {
+  const list = getP1List();
+  const catObj = P1_CATS.find(c => c.id === state.p1Cat);
+  const label = catObj ? catObj.label : 'mục này';
+  askConfirm(
+    `Làm lại ${label}?`,
+    `Đặt lại toàn bộ ${list.length} câu trong "${label}" để làm lại từ câu 1 (không ảnh hưởng các mục khác hay Take Note).`,
+    () => {
+      list.forEach(item => { delete state.p1Answers[item.id]; });
+      if (state.p1Cat === 'mix40') p1ListCache['mix40'] = buildMix40();
+      else p1ListCache[state.p1Cat] = shuffleArr(list).map(shuffleMcqOptions);
+      state.p1Idx = 0;
+      saveState();
+      renderPart1();
+      toast(`Đã reset "${label}" — làm lại từ câu 1!`);
+    }
+  );
+}
+document.getElementById('p1-reset-cat-btn').addEventListener('click', resetP1CurrentCat);
 
 document.getElementById('p1-shuffle-btn').addEventListener('click', () => {
   const cur = getP1List();
@@ -702,6 +741,26 @@ document.getElementById('p1-shuffle-btn').addEventListener('click', () => {
 
 // ---------- PART 2: MỞ RỘNG ----------
 document.querySelectorAll('.p2-tab').forEach(btn => btn.addEventListener('click', () => { state.p2Tab = btn.dataset.p2; renderPart2(); }));
+function resetP2Current() {
+  if (state.p2Tab === 'cloze' || state.p2Tab === 'reading') {
+    const passages = APP_DATA.part2[state.p2Tab];
+    const pIdxKey = state.p2Tab === 'cloze' ? 'p2ClozeIdx' : 'p2ReadIdx';
+    const p = passages[state[pIdxKey]] || passages[0];
+    askConfirm('Làm lại bài này?', `Xoá đáp án đã chọn của "${p.title}" để làm lại từ đầu?`, () => {
+      p.questions.forEach(q => { delete state.p2Answers[q.id]; });
+      saveState(); renderPart2(); toast('Đã reset bài — làm lại nhé!');
+    });
+  } else {
+    const items = APP_DATA.part2[state.p2Tab] || [];
+    const label = state.p2Tab === 'arrangement' ? 'Sắp xếp câu' : 'Word Form nâng cao';
+    askConfirm(`Làm lại ${label}?`, `Đặt lại toàn bộ ${items.length} câu trong "${label}" để ôn tập lại từ đầu?`, () => {
+      items.forEach(q => { delete state.p2Answers[q.id]; });
+      saveState(); renderPart2(); toast(`Đã reset ${label}!`);
+    });
+  }
+}
+document.getElementById('p2-reset-btn').addEventListener('click', resetP2Current);
+
 document.getElementById('p2-rand-btn').addEventListener('click', () => {
   if (state.p2Tab === 'cloze') { state.p2ClozeIdx = Math.floor(Math.random() * APP_DATA.part2.cloze.length); toast('Đã chọn ngẫu nhiên 1 đề Cloze!'); }
   else if (state.p2Tab === 'reading') { state.p2ReadIdx = Math.floor(Math.random() * APP_DATA.part2.reading.length); toast('Đã chọn ngẫu nhiên 1 đề Reading!'); }
@@ -754,7 +813,18 @@ function renderPart2() {
           <h2 class="font-serif text-lg font-bold text-ink mb-3">${escHtml(p.title)}</h2>
           ${passageText}
         </div>
-        <div class="lg:col-span-7 space-y-3">${qsHtml}</div>
+        <div class="lg:col-span-7 space-y-3">
+          ${(() => {
+            const doneC = p.questions.filter(q => state.p2Answers[q.id]).length;
+            if (doneC < p.questions.length) return '';
+            const rightC = p.questions.filter(q => state.p2Answers[q.id] && state.p2Answers[q.id].correct).length;
+            return `<div class="p-3.5 rounded-xl bg-emeraldSoft/80 border border-emeraldDeep/25 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs sm:text-sm text-ink"><b class="text-emeraldDeep">Hoàn thành bài này!</b> Đúng <b>${rightC}/${p.questions.length}</b> câu.</div>
+              <button type="button" id="p2-finish-reset-btn" class="px-3.5 py-1.5 rounded-lg bg-emeraldDeep text-white text-xs font-semibold flex items-center gap-1"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>Làm lại bài này</button>
+            </div>`;
+          })()}
+          ${qsHtml}
+        </div>
       </div>`;
 
     container.querySelectorAll('[data-p2-p]').forEach(b => b.addEventListener('click', () => { state[pIdxKey] = Number(b.dataset.p2P); renderPart2(); }));
@@ -763,12 +833,14 @@ function renderPart2() {
       state.p2Answers[qid] = { userVal: pick, correct: pick === q.ans };
       recordAttempt(q, pick === q.ans); renderPart2();
     }));
+    const p2FinR = document.getElementById('p2-finish-reset-btn');
+    if (p2FinR) p2FinR.addEventListener('click', resetP2Current);
     container.querySelectorAll('[data-save-note]').forEach(b => b.addEventListener('click', () => { toggleSaveNote(ALL_QS_MAP[b.dataset.saveNote]); renderPart2(); }));
   } else if (state.p2Tab === 'arrangement') {
     container.innerHTML = `<div class="space-y-3">` + APP_DATA.part2.arrangement.map(q => {
       const rec = state.p2Answers[q.id];
       return `<div class="card p-4">
-        <div class="text-[11px] font-semibold text-gold mb-1.5">${escHtml(q.sub)}</div>
+        <div class="flex items-center justify-between gap-2 mb-1.5"><span class="text-[11px] font-semibold text-gold">${escHtml(q.sub)}</span>${rec ? `<button data-arr-reset="${q.id}" class="text-[11px] text-muted hover:text-ink underline">Làm lại</button>` : ''}</div>
         <div class="text-xs sm:text-sm text-ink leading-6 whitespace-pre-line bg-ivory p-3.5 rounded-lg border border-stone mb-3">${escHtml(q.q)}</div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           ${q.opts.map((opt, idx) => {
@@ -784,6 +856,7 @@ function renderPart2() {
         ${rec ? renderFeedbackHtml(q, rec.correct, q.opts[rec.userVal]) : ''}
       </div>`;
     }).join('') + `</div>`;
+    container.querySelectorAll('[data-arr-reset]').forEach(b => b.addEventListener('click', () => { delete state.p2Answers[b.dataset.arrReset]; saveState(); renderPart2(); }));
     container.querySelectorAll('[data-arr-opt]').forEach(b => b.addEventListener('click', () => {
       const qid = b.dataset.arrQid, pick = Number(b.dataset.arrOpt), q = ALL_QS_MAP[qid];
       state.p2Answers[qid] = { userVal: pick, correct: pick === q.ans };
@@ -879,7 +952,24 @@ function renderP3Drill() {
     const correct = q.ansList.some(a => norm(a) === norm(val)); p3DrillAnswered = { userVal: val, correct }; recordAttempt(q, correct); renderP3Drill();
   });
   document.getElementById('d-next').addEventListener('click', () => {
-    if (p3DrillIdx + 1 >= p3DrillQueue.length) { stage.classList.add('hidden'); toast('Hoàn thành phiên luyện thích ứng!'); renderPart3(); }
+    if (p3DrillIdx + 1 >= p3DrillQueue.length) {
+      stage.innerHTML = `<div class="text-center py-6 space-y-3">
+        <div class="text-xs font-bold uppercase text-emeraldDeep">Hoàn thành phiên luyện thích ứng!</div>
+        <div class="font-serif text-xl font-bold text-ink">${escHtml(p3DrillTitle)}</div>
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <button id="d-restart-btn" class="px-4 py-2 rounded-xl bg-emeraldDeep text-white text-xs sm:text-sm font-semibold flex items-center gap-1"><i data-lucide="rotate-ccw" class="w-4 h-4"></i>Làm lại phiên này</button>
+          <button id="d-done-close" class="px-4 py-2 rounded-xl border border-stone bg-white text-xs sm:text-sm font-medium text-ink">Đóng</button>
+        </div>
+      </div>`;
+      document.getElementById('d-restart-btn').addEventListener('click', () => {
+        p3DrillQueue = shuffleArr(p3DrillQueue).map(shuffleMcqOptions);
+        p3DrillIdx = 0; p3DrillAnswered = null;
+        renderP3Drill();
+      });
+      document.getElementById('d-done-close').addEventListener('click', () => { stage.classList.add('hidden'); renderPart3(); });
+      lucide.createIcons();
+      toast('Hoàn thành phiên luyện thích ứng!');
+    }
     else { p3DrillIdx++; p3DrillAnswered = null; renderP3Drill(); }
   });
   document.getElementById('d-close').addEventListener('click', () => { stage.classList.add('hidden'); renderPart3(); });
@@ -1019,11 +1109,23 @@ function finishExam() {
     <p class="text-sm text-ink mt-1">Đúng <b>${right}/50</b> câu (0.2đ/câu)</p>
     <div class="max-w-xl mx-auto mt-3 p-3 rounded-xl bg-goldSoft border border-gold/25 text-xs sm:text-sm text-ink">${escHtml(comment)}</div>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 text-left">${Object.entries(secStats).map(([k, v]) => `<div class="p-2.5 rounded-lg bg-ivory border border-stone"><div class="text-[11px] text-muted">${escHtml(k)}</div><div class="font-bold text-sm">${v.r}/${v.t} <span class="text-[11px] text-muted">(${(v.r*0.2).toFixed(1)}đ)</span></div></div>`).join('')}</div>
-    <button id="ex-back-btn" class="mt-5 px-5 py-2 rounded-xl bg-ink text-white text-xs sm:text-sm font-semibold">Quay lại chọn đề mới</button>
-    <button id="ex-redo-btn" class="mt-5 ml-2 px-5 py-2 rounded-xl bg-crimson text-white text-xs sm:text-sm font-semibold">Luyện lại các câu sai</button>
+    <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
+      <button id="ex-retake-same-btn" class="px-5 py-2 rounded-xl bg-emeraldDeep text-white text-xs sm:text-sm font-semibold flex items-center gap-1"><i data-lucide="rotate-ccw" class="w-4 h-4"></i>Làm lại đề này (reset)</button>
+      <button id="ex-redo-btn" class="px-5 py-2 rounded-xl bg-crimson text-white text-xs sm:text-sm font-semibold">Luyện lại các câu sai</button>
+      <button id="ex-back-btn" class="px-5 py-2 rounded-xl bg-ink text-white text-xs sm:text-sm font-semibold">Chọn đề mới</button>
+    </div>
   </div>
   <div class="space-y-2.5"><h3 class="font-serif text-lg font-bold text-ink">Chi tiết từng câu</h3>${details.map(d => `<div class="card p-4"><div class="text-xs font-bold ${d.ok ? 'text-emeraldDeep' : 'text-crimson'} mb-1">Câu ${d.idx} · ${d.ok ? 'ĐÚNG' : 'SAI'} (${escHtml(d.q.section.split(':')[0])})</div><div class="text-sm text-ink whitespace-pre-line">${allowUnderline(d.q.q)}</div>${renderFeedbackHtml(d.q, d.ok, d.q.type === 'mcq' ? (d.u !== undefined ? d.q.opts[d.u] : 'Bỏ trống') : (d.u || 'Bỏ trống'))}</div>`).join('')}</div>`;
   document.getElementById('ex-back-btn').addEventListener('click', () => { resEl.classList.add('hidden'); document.getElementById('exam-intro').classList.remove('hidden'); examSession = null; });
+  document.getElementById('ex-retake-same-btn').addEventListener('click', () => {
+    examSession = { ...ex, answers: {}, secsLeft: 50 * 60, items: ex.items.map(shuffleMcqOptions) };
+    state.examDraft = examSession; saveState();
+    resEl.classList.add('hidden');
+    document.getElementById('exam-active').classList.remove('hidden');
+    renderActiveExam(); runExamTimer();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    toast('Đã reset đề — chúc bạn đạt điểm cao hơn!');
+  });
   document.getElementById('ex-redo-btn').addEventListener('click', () => { const w = details.filter(d => !d.ok).map(d => d.q); examSession = null; switchTab('part3'); startP3Drill('Luyện lại câu sai của đề', w); });
   resEl.querySelectorAll('[data-save-note]').forEach(b => b.addEventListener('click', () => { const f = details.find(d => d.q.id === b.dataset.saveNote); if (f) toggleSaveNote(f.q); b.textContent = state.savedNotes.some(n => n.id === b.dataset.saveNote) ? 'Đã lưu' : 'Lưu Take Note'; }));
   lucide.createIcons(); window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1197,6 +1299,21 @@ function renderFcTable() {
 document.querySelectorAll('.p5-sec-btn').forEach(b => b.addEventListener('click', () => { state.p5Sec = b.dataset.p5Sec; state.fcFilter = 'all'; state.fcIdx = 0; fcFlipped = false; fcQuizAnswered = null; renderPart5(); }));
 document.querySelectorAll('.fc-mode-btn').forEach(b => b.addEventListener('click', () => { state.fcMode = b.dataset.fcMode; fcFlipped = false; fcQuizAnswered = null; renderPart5(); }));
 document.getElementById('fc-search').addEventListener('input', renderFcTable);
+document.getElementById('fc-reset-deck-btn').addEventListener('click', () => {
+  const deck = getFilteredCards();
+  if (!deck.length) { toast('Không có thẻ nào để reset!'); return; }
+  const secName = state.p5Sec === 'wf' ? 'Word Form OpenQuiz' : 'Từ vựng';
+  askConfirm(`Làm lại ${secName}?`, `Đặt lại trạng thái đã thuộc của ${deck.length} thẻ đang lọc để ôn lại từ đầu?`, () => {
+    deck.forEach(c => {
+      delete state.fcKnown[c.id];
+      if (state.fcBox) delete state.fcBox[c.id];
+      if (state.fcDue) delete state.fcDue[c.id];
+      delete c._mcqOpts;
+    });
+    state.fcIdx = 0; fcFlipped = false; fcQuizAnswered = null;
+    saveState(); renderPart5(); toast(`Đã reset ${deck.length} thẻ — ôn lại từ đầu!`);
+  });
+});
 
 // ---------- TAKE NOTE DRAWER ----------
 function renderNotesDrawer() {
